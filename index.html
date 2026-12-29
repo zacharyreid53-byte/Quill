@@ -32,6 +32,24 @@
 </script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script>
+  /* Light or dark, picked under Account & settings and kept on this device.
+     With nothing picked, Quill matches the device. data-theme switches the
+     colours, and the two theme-color tags are the browser's own bars. */
+  window.quillTheme = {
+    get: () => document.documentElement.dataset.theme || 'auto',
+    set(theme) {
+      const root = document.documentElement;
+      const picked = theme === 'light' || theme === 'dark';
+      if (picked) root.dataset.theme = theme;
+      else delete root.dataset.theme;
+      const bars = { light: '#FDF9F0', dark: '#1F1C16' };
+      document.querySelectorAll('meta[name="theme-color"]').forEach((tag) => {
+        tag.content = bars[picked ? theme : tag.media.includes('dark') ? 'dark' : 'light'];
+      });
+    }
+  };
+  try { window.quillTheme.set(localStorage.getItem('quill.theme')); } catch (e) { /* private browsing */ }
+
   /* The font picked under Account & settings, remembered on this device. Set
      here, before anything is drawn, so the page never flashes the old one. */
   try {
@@ -85,6 +103,7 @@
 <body>
 <style>
   :root {
+    color-scheme: light;
     --paper: #FDF9F0;
     --card: #FFFFFF;
     --ink: #26221C;
@@ -122,6 +141,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
+      color-scheme: dark;
       --paper: #1F1C16;
       --card: #29251E;
       --ink: #F1EADB;
@@ -155,6 +175,7 @@
     }
   }
   :root[data-theme="dark"] {
+    color-scheme: dark;
     --paper: #1F1C16;
     --card: #29251E;
     --ink: #F1EADB;
@@ -1340,7 +1361,6 @@
     font-weight: 800;
     text-align: center;
   }
-  .back-label { margin: 0; font-size: var(--type-caption); line-height: var(--line-caption); color: var(--ink-soft); }
   .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
   .back-context.none { color: var(--ink-soft); font-style: italic; }
   ul.quotes .meta .flip-btn { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) 0; align-self: center; display: inline-flex; align-items: center; justify-content: center; }
@@ -2080,6 +2100,18 @@
   </section>
 
   <section>
+    <h2>Light or dark</h2>
+    <div class="panel">
+      <p class="form-hint">Changes Quill’s colors on this device only.</p>
+      <fieldset class="font-choices" id="theme-choices" aria-label="Light or dark">
+        <label><input type="radio" name="theme" value="auto"> <span>Match my device</span></label>
+        <label><input type="radio" name="theme" value="light"> <span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"> <span>Dark</span></label>
+      </fieldset>
+    </div>
+  </section>
+
+  <section>
     <h2>Font</h2>
     <div class="panel">
       <p class="form-hint">Changes the text everywhere in Quill, on this device only.</p>
@@ -2256,8 +2288,8 @@
     <h2>How Quill looks</h2>
     <div class="panel help-list">
       <details>
-        <summary>How do I change the font or background?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Both are in <a href="#/account">Account &amp; settings</a>. You can use your own photo as the background. It stays on your device.</p>
+        <summary>How do I change the font, background or dark mode?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>They’re all in <a href="#/account">Account &amp; settings</a>. Quill matches your device’s light or dark mode unless you pick one. You can use your own photo as the background. It stays on your device.</p>
       </details>
       <details>
         <summary>How do I give each person a color?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -5375,12 +5407,9 @@
 
     const back = document.createElement('div');
     back.className = 'side back';
-    const label = document.createElement('p');
-    label.className = 'back-label';
-    label.textContent = 'Context';
     const context = document.createElement('p');
     context.className = 'back-context' + (q.note ? '' : ' none');
-    context.textContent = q.note || 'None added';
+    context.textContent = q.note || 'No context added';
     const meta = document.createElement('div');
     meta.className = 'meta';
     const date = document.createElement('span');
@@ -5389,7 +5418,7 @@
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     meta.append(date, spacer, flipButton('Show the quote'));
-    back.append(label, context, meta);
+    back.append(context, meta);
 
     const sides = document.createElement('div');
     sides.className = 'sides';
@@ -7028,6 +7057,7 @@
       ? 'Your recovery email is ' + auth.currentUser.email + '. You sign in with it.'
       : 'You haven’t added one.';
     $('recovery-form').reset();
+    document.querySelector('#theme-choices [value="' + window.quillTheme.get() + '"]').checked = true;
     const font = document.querySelector('#font-choices [value="' + (document.documentElement.dataset.font || 'classic') + '"]');
     if (font) font.checked = true;
     renderBackground();
@@ -7045,6 +7075,16 @@
     }
   }
   $('account-back').addEventListener('click', backToTab);
+
+  $('theme-choices').addEventListener('change', (e) => {
+    const theme = e.target.value;
+    window.quillTheme.set(theme);
+    if (native) native.setTheme(theme);
+    try {
+      if (theme === 'auto') localStorage.removeItem('quill.theme');
+      else localStorage.setItem('quill.theme', theme);
+    } catch (err) { /* this visit only */ }
+  });
 
   $('font-choices').addEventListener('change', (e) => {
     document.documentElement.dataset.font = e.target.value;
