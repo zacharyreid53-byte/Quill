@@ -856,6 +856,7 @@
   #filter-fav[aria-pressed="true"] .icon { fill: currentColor; }
   .filter-pick[aria-checked="true"] { font-weight: 600; }
   .filter-pick[hidden] { display: none; }
+  .filter-clear { margin-top: var(--half); color: var(--ink-soft); font-weight: 600; }
   .filter-owners { display: flex; flex-direction: column; gap: var(--half); }
   ul.quotes li.unselectable { opacity: 0.55; }
   /* Author, Collection and Creator open a list in place of the menu's other choices. */
@@ -2225,6 +2226,7 @@
   <symbol id="i-friends" viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.7-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.4a3.5 3.5 0 0 1 0 6.3M18.5 15c1.9.8 3 2.5 3 5" /></symbol>
   <symbol id="i-collection-one" viewBox="0 0 24 24"><path d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM6 6.5h12M8 3h8" /><path d="M12 15.5h.01" stroke-width="4" /></symbol>
   <symbol id="i-collection-none" viewBox="0 0 24 24"><path d="M12 10h6a2 2 0 0 1 2 2v6M17 21H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2M10.5 6.5H18M8 3h8M3 3l18 18" /></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4.5V10h5.5M4.6 10A8 8 0 1 1 4 14" /></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><path d="M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-3.5 3.2-6 7.5-6s7.5 2.5 7.5 6" /></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M12 3.5v10M8 9.5l4 4 4-4M4 14.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5" /></symbol>
@@ -2716,6 +2718,7 @@
             <button type="button" class="filter-option filter-pick" role="checkbox" data-owner="others" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox" /></svg>Shared with me</button>
             <button type="button" class="filter-option filter-pick" role="checkbox" data-owner="collections" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-friends" /></svg>In a shared collection</button>
           </div>
+          <button type="button" class="filter-option filter-pick filter-clear" id="filter-clear" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-reset" /></svg>Clear filters</button>
         </div>
       </div>
       <button class="icon-btn" id="select-toggle" type="button" aria-pressed="false" aria-label="Select quotes">
@@ -3001,6 +3004,7 @@
           <button type="button" class="filter-option filter-pick filter-said" id="cd-filter-said" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-person" /></svg><span>Author</span><span class="filter-chosen"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
           <p class="filter-menu-label">Added by</p>
           <div class="filter-people" id="cd-filter-people"></div>
+          <button type="button" class="filter-option filter-pick filter-clear" id="cd-filter-clear" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-reset" /></svg>Clear filters</button>
         </div>
       </div>
     </div>
@@ -3426,7 +3430,7 @@
       </details>
       <details>
         <summary>How do I find a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, what one person said (<strong>Author</strong>), or quotes in any, one or no <strong>Collection</strong>. Tap a choice again to turn it off. Under <strong>Creator</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
+        <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, what one person said (<strong>Author</strong>), or quotes in any, one or no <strong>Collection</strong>. Tap a choice again to turn it off, or <strong>Clear filters</strong> to turn them all off. Under <strong>Creator</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
       </details>
       <details>
         <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -5574,7 +5578,9 @@
       wrap.appendChild(b);
     });
     $('cd-filter-flagged').setAttribute('aria-pressed', String(!hideFlagged));
-    $('cd-filter-toggle').setAttribute('aria-pressed', String(!!collectionAdder || !!saidBy.cd || hideFlagged));
+    const on = !!collectionAdder || !!saidBy.cd || hideFlagged;
+    $('cd-filter-toggle').setAttribute('aria-pressed', String(on));
+    $('cd-filter-clear').hidden = !on;
     cdNames.update();
   }
 
@@ -7924,8 +7930,10 @@
     return (count === 1 ? '1 sensitive quote is hidden.' : count + ' sensitive quotes are hidden.') +
       ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn on “Show sensitive”.';
   }
-  function toggleHideFlagged() {
-    hideFlagged = !hideFlagged;
+  function toggleHideFlagged() { setHideFlagged(!hideFlagged); }
+  /* Also draws both lists again. */
+  function setHideFlagged(hide) {
+    hideFlagged = hide;
     try {
       if (hideFlagged) localStorage.setItem('quill.hideFlagged', 'on');
       else localStorage.removeItem('quill.hideFlagged');
@@ -9580,7 +9588,9 @@
     document.querySelectorAll('.filter-option[data-owner]').forEach((btn) => {
       btn.setAttribute('aria-checked', String(owners[btn.dataset.owner]));
     });
-    $('filter-toggle').setAttribute('aria-pressed', String(favOnly || hideFlagged || !!saidBy.main || !!fromCollection || Object.keys(owners).some((k) => owners[k] !== startingOwners[k])));
+    const on = favOnly || hideFlagged || !!saidBy.main || !!fromCollection || Object.keys(owners).some((k) => owners[k] !== startingOwners[k]);
+    $('filter-toggle').setAttribute('aria-pressed', String(on));
+    $('filter-clear').hidden = !on;
     mainNames.update();
     const c = chosenCollection();
     showChoice($('filter-collection'), c ? c.name : { [ANY_COLLECTION]: 'Any', [NO_COLLECTION]: 'None' }[fromCollection] || '');
@@ -9610,6 +9620,24 @@
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeFilterMenu();
+  });
+
+  /* Everything back to how it starts. What's in the search box stays. */
+  $('filter-clear').addEventListener('click', () => {
+    favOnly = false;
+    saidBy.main = '';
+    fromCollection = '';
+    owners = { ...startingOwners };
+    closeFilterMenu();
+    setHideFlagged(false);
+    $('filter-toggle').focus({ preventScroll: true });
+  });
+  $('cd-filter-clear').addEventListener('click', () => {
+    collectionAdder = '';
+    saidBy.cd = '';
+    closeCollectionFilterMenu();
+    setHideFlagged(false);
+    $('cd-filter-toggle').focus({ preventScroll: true });
   });
 
   $('filter-fav').addEventListener('click', () => {
